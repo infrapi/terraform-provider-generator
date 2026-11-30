@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -26,13 +27,14 @@ import (
 )
 
 // fakeCompute is the compute API in memory: a POST stores the body at the
-// collection's path plus its name, with created_at; a request sending
-// created_at fails the test.
+// collection's path plus its name, with its metadata; a request sending
+// it fails the test.
 type fakeCompute struct {
 	t       *testing.T
 	mu      sync.Mutex
 	objects map[string]map[string]any
 	agents  []string
+	writes  int
 }
 
 func newFakeCompute(t *testing.T) (*fakeCompute, *httptest.Server) {
@@ -58,8 +60,8 @@ func (f *fakeCompute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			problem(w, http.StatusBadRequest, "Bad Request", err.Error())
 			return
 		}
-		if _, ok := in["created_at"]; ok {
-			f.t.Errorf("%s %s sends read-only created_at", r.Method, key)
+		if _, ok := in["metadata"]; ok {
+			f.t.Errorf("%s %s sends read-only metadata", r.Method, key)
 		}
 		if r.Method == http.MethodPost {
 			name, _ := in["name"].(string)
@@ -68,7 +70,12 @@ func (f *fakeCompute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			problem(w, http.StatusNotFound, "Not Found", "no "+key)
 			return
 		}
-		in["created_at"] = "2026-11-26T10:00:00Z"
+		created := "2026-11-26T10:00:00Z"
+		if old, ok := f.objects[key]; ok {
+			created = old["metadata"].(map[string]any)["created_at"].(string)
+		}
+		f.writes++
+		in["metadata"] = map[string]any{"created_at": created, "updated_at": fmt.Sprintf("2026-11-26T10:00:%02dZ", f.writes)}
 		f.objects[key] = in
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(in)
@@ -236,7 +243,7 @@ func TestResourceLifecycle(t *testing.T) {
 
 	plan := value(t, typ, map[string]any{"namespace": "acme", "name": "web-1", "size": "small", "cpus": 2,
 		"labels": map[string]string{"team": "web"}, "tags": []string{"a", "b"}, "network": map[string]any{"subnet": "10.0.0.0/24"},
-		"disks": []map[string]any{{"name": "root", "gb": 20}}, "password": "s3cret", "id": nil, "created_at": nil, "running": nil})
+		"disks": []map[string]any{{"name": "root", "gb": 20}}, "password": "s3cret", "id": nil, "metadata": nil, "running": nil})
 	cresp := &resource.CreateResponse{State: st}
 	r.Create(ctx, resource.CreateRequest{Plan: tfsdk.Plan{Schema: st.Schema, Raw: plan}}, cresp)
 	noErrors(t, "create", cresp.Diagnostics)
@@ -254,8 +261,9 @@ func TestResourceLifecycle(t *testing.T) {
 	// the API never answers a write-only property: the state keeps the plan's
 	delete(stored, "password")
 	stored["running"] = true
-	for name, want := range map[string]any{"id": "acme/web-1", "created_at": "2026-11-26T10:00:00Z", "cpus": float64(2),
-		"labels": map[string]string{"team": "web"}} {
+	for name, want := range map[string]any{"id": "acme/web-1", "cpus": float64(2),
+		"metadata": map[string]string{"created_at": "2026-11-26T10:00:00Z", "updated_at": "2026-11-26T10:00:01Z"},
+		"labels":   map[string]string{"team": "web"}} {
 		if got := attr(t, cresp.State.Raw, name); !equal(got, want) {
 			t.Errorf("created %s: %v, want %v", name, got, want)
 		}
@@ -275,7 +283,7 @@ func TestResourceLifecycle(t *testing.T) {
 	}
 
 	plan = value(t, typ, map[string]any{"namespace": "acme", "name": "web-1", "size": "large", "cpus": 4,
-		"id": "acme/web-1", "created_at": "2026-11-26T10:00:00Z", "running": true})
+		"id": "acme/web-1", "metadata": nil, "running": true})
 	uresp := &resource.UpdateResponse{State: cresp.State}
 	r.Update(ctx, resource.UpdateRequest{Plan: tfsdk.Plan{Schema: st.Schema, Raw: plan}, State: cresp.State}, uresp)
 	noErrors(t, "update", uresp.Diagnostics)
@@ -284,6 +292,10 @@ func TestResourceLifecycle(t *testing.T) {
 	}
 	if got := attr(t, uresp.State.Raw, "labels"); got != nil {
 		t.Errorf("labels left out: %v, want null", got)
+	}
+	// its metadata the API's: created_at kept, updated_at the update's
+	if got, want := attr(t, uresp.State.Raw, "metadata"), map[string]string{"created_at": "2026-11-26T10:00:00Z", "updated_at": "2026-11-26T10:00:02Z"}; !equal(got, want) {
+		t.Errorf("updated metadata %v, want %v", got, want)
 	}
 
 	iresp := &resource.ImportStateResponse{State: st}
@@ -385,7 +397,7 @@ func TestResourceSchema(t *testing.T) {
 	resp := &resource.SchemaResponse{}
 	r.Schema(ctx, resource.SchemaRequest{}, resp)
 	for name, want := range map[string]struct{ required, computed bool }{
-		"namespace": {true, false}, "name": {true, false}, "size": {false, false}, "created_at": {false, true}, "id": {false, true},
+		"namespace": {true, false}, "name": {true, false}, "size": {false, false}, "metadata": {false, true}, "id": {false, true},
 	} {
 		a, ok := resp.Schema.Attributes[name]
 		if !ok {
@@ -402,7 +414,7 @@ func TestDataSource(t *testing.T) {
 	ctx := context.Background()
 	f, srv := newFakeCompute(t)
 	f.objects["/apis/compute.infrapi.io/v1/namespaces/acme/vms/web-1"] = map[string]any{"name": "web-1", "size": "medium", "cpus": 2,
-		"created_at": "2026-11-26T10:00:00Z"}
+		"metadata": map[string]any{"created_at": "2026-11-26T10:00:00Z"}}
 	var d runtime.DataSource
 	for _, x := range computetest.DataSources {
 		if x.Type == "vm" {
@@ -504,7 +516,7 @@ func TestProvider(t *testing.T) {
 	st, typ := resourceSchema(t, r)
 	cresp := &resource.CreateResponse{State: st}
 	r.Create(ctx, resource.CreateRequest{Plan: tfsdk.Plan{Schema: st.Schema, Raw: value(t, typ, map[string]any{"namespace": "acme", "name": "web-1",
-		"id": nil, "created_at": nil})}}, cresp)
+		"id": nil, "metadata": nil})}}, cresp)
 	noErrors(t, "create", cresp.Diagnostics)
 	if got := f.agents[len(f.agents)-1]; got != "terraform-provider-compute/0.1.2 Terraform/1.9.0" {
 		t.Errorf("User-Agent %q", got)

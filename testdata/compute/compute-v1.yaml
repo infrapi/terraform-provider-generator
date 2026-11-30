@@ -199,6 +199,21 @@ components:
         code: {type: string, description: A stable code to branch on.}
         solution: {type: string, description: What to do about it.}
         retryable: {type: boolean, description: Whether the same request may succeed later.}
+    ObjectMetadata:
+      type: object
+      description: When the API wrote an object, server-owned.
+      properties:
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When it was created.
+          x-infrapi-terraform: {stable: true}
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When it was last written.
     VM:
       type: object
       description: A vm.
@@ -209,12 +224,7 @@ components:
           description: Its name, unique in its namespace.
           pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'
           maxLength: 63
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-          description: When it was created.
-          x-infrapi-terraform: {stable: true}
+        metadata: {$ref: '#/components/schemas/ObjectMetadata', readOnly: true}
         size:
           type: string
           description: Its size.
@@ -260,11 +270,7 @@ components:
           description: Its name, unique.
           pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'
           maxLength: 63
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-          description: When it was created.
+        metadata: {$ref: '#/components/schemas/ObjectMetadata', readOnly: true}
         # flavor's own fields, then infrapi-cli app generate: a type each, string,
         # integer, number, boolean, array or object, required listed above.
         # Example:

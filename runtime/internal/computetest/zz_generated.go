@@ -13,7 +13,10 @@ var resourceDefs = []runtime.Resource{
 	{Type: "vm", API: "compute", Collection: "/namespaces/{namespace}/vms", Item: "/namespaces/{namespace}/vms/{name}", Keys: []string{"namespace", "name"}, Updatable: true, Desc: "A vm.", Fields: []runtime.Field{
 		{Attr: "namespace", Kind: runtime.String, Desc: "The namespace the resource lives in.", Required: true, PathOnly: true},
 		{Attr: "name", Kind: runtime.String, Desc: "Its name, unique in its namespace.", Required: true},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+		{Attr: "metadata", Kind: runtime.Object, Desc: "When the API wrote an object, server-owned.", ReadOnly: true, Fields: []runtime.Field{
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		}},
 		{Attr: "size", Kind: runtime.String, Desc: "Its size. One of: small, medium, large."},
 		{Attr: "cpus", Kind: runtime.Int, Desc: "Its CPUs."},
 		{Attr: "labels", Kind: runtime.StringMap, Desc: "Its labels."},
@@ -30,7 +33,10 @@ var resourceDefs = []runtime.Resource{
 	}},
 	{Type: "flavor", API: "compute", Collection: "/flavors", Item: "/flavors/{name}", Keys: []string{"name"}, Updatable: true, Desc: "A flavor.", Fields: []runtime.Field{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name, unique.", Required: true},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true},
+		{Attr: "metadata", Kind: runtime.Object, Desc: "When the API wrote an object, server-owned.", ReadOnly: true, Fields: []runtime.Field{
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		}},
 	}},
 }
 
@@ -38,7 +44,10 @@ var dataSourceDefs = []runtime.DataSource{
 	{Type: "vm", API: "compute", Path: "/namespaces/{namespace}/vms/{name}", Keys: []string{"namespace", "name"}, Desc: "A vm.", Fields: []runtime.Field{
 		{Attr: "namespace", Kind: runtime.String, Desc: "The namespace the resource lives in.", Required: true, PathOnly: true},
 		{Attr: "name", Kind: runtime.String, Desc: "Its name, unique in its namespace.", Required: true},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+		{Attr: "metadata", Kind: runtime.Object, Desc: "When the API wrote an object, server-owned.", ReadOnly: true, Fields: []runtime.Field{
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		}},
 		{Attr: "size", Kind: runtime.String, Desc: "Its size. One of: small, medium, large."},
 		{Attr: "cpus", Kind: runtime.Int, Desc: "Its CPUs."},
 		{Attr: "labels", Kind: runtime.StringMap, Desc: "Its labels."},
@@ -55,6 +64,9 @@ var dataSourceDefs = []runtime.DataSource{
 	}},
 	{Type: "flavor", API: "compute", Path: "/flavors/{name}", Keys: []string{"name"}, Desc: "A flavor.", Fields: []runtime.Field{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name, unique.", Required: true},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true},
+		{Attr: "metadata", Kind: runtime.Object, Desc: "When the API wrote an object, server-owned.", ReadOnly: true, Fields: []runtime.Field{
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		}},
 	}},
 }
