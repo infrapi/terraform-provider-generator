@@ -18,7 +18,7 @@ main.go        flags, run
 contract.go    the contract read: ordered paths, parameters, schemas, extensions
 generate.go    derive (resources and data sources from the paths), generate (the Go file)
 fields.go      a schema's properties as fields
-runtime/       Provider, Resource/DataSource/Field, Client (lib's pkg/client), schemas, conversions
+runtime/       Provider, Resource/DataSource/Field, Client (Kut's pkg/client), schemas, conversions
 runtime/internal/computetest/  the generator's output for testdata/compute: the runtime's tests run it
 testdata/      kayra/ (Kayra's contracts, a copy, and their golden output), compute/ (an app init project's)
 ```

@@ -2,7 +2,7 @@
 // runs on: a Terraform resource or data source per definition the
 // generator wrote from an InfraPI contract (Resource, DataSource), their
 // schemas, requests and states built from the definitions' fields only,
-// and the client calling the API (lib's pkg/client), behind a Provider
+// and the client calling the API (Kut's pkg/client), behind a Provider
 // whose configuration is every InfraPI provider's: url, token, token_file,
 // ca_cert, ca_cert_file.
 package runtime

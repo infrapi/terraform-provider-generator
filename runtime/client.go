@@ -11,11 +11,11 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/infrapi/lib/pkg/api"
-	libclient "github.com/infrapi/lib/pkg/client"
+	"github.com/infrapi/kut/pkg/api"
+	kutclient "github.com/infrapi/kut/pkg/client"
 )
 
-// Client calls an InfraPI API through lib's client (TLS, retries of the
+// Client calls an InfraPI API through Kut's client (TLS, retries of the
 // idempotent requests on a 429 or a 5xx): its base URL, and the roots of
 // its groups by their key (Resource.API).
 type Client struct {
@@ -24,7 +24,7 @@ type Client struct {
 	Roots   map[string]string
 	url     string
 	product string
-	http    *libclient.Client
+	http    *kutclient.Client
 }
 
 // Connection is how a client reaches the API: its URL, the token, the
@@ -83,8 +83,8 @@ func NewClient(conn Connection) (*Client, error) {
 		return nil, fmt.Errorf("url %q: an http or https URL, like https://compute.example.com", conn.URL)
 	}
 	// every request is a full URL (NewRequest): Server and API, which
-	// lib's client requires, build no path here
-	lc, err := libclient.NewClient(&libclient.ClientOptions{
+	// Kut's client requires, build no path here
+	lc, err := kutclient.NewClient(&kutclient.ClientOptions{
 		Server:        u.Host,
 		API:           api.Group{Name: "system.infrapi.io", Version: "v1"},
 		Token:         conn.Token,
@@ -140,7 +140,7 @@ func (c *Client) Do(ctx context.Context, method, path string, in, out any) error
 		}
 		req.SetBody(data)
 	}
-	send := map[string]func(string) (*libclient.Response, error){
+	send := map[string]func(string) (*kutclient.Response, error){
 		http.MethodGet: req.Get, http.MethodPost: req.Post, http.MethodPut: req.Put,
 		http.MethodPatch: req.Patch, http.MethodDelete: req.Delete,
 	}[method]

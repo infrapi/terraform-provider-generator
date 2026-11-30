@@ -75,7 +75,7 @@ Every provider gets the same configuration. Each attribute falls back to
   service account's;
 - `ca_cert` and `ca_cert_file`.
 
-The client calls through lib's `pkg/client`. Reads and deletes are retried
+The client calls through Kut's `pkg/client`. Reads and deletes are retried
 on a 429 or a 5xx; a create is not. Every request carries the User-Agent
 `terraform-provider-<name>/<version> Terraform/<version>`. An API's problem
 (RFC 9457) becomes the diagnostic, with its solution.
