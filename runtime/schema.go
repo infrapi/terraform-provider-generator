@@ -1,7 +1,11 @@
 package runtime
 
 import (
+	"context"
+
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
@@ -80,8 +84,8 @@ func resourceAttr(f Field, m modifiers) schema.Attribute {
 		if m.replace {
 			pm = append(pm, objectplanmodifier.RequiresReplace())
 		}
-		if m.keep {
-			pm = append(pm, objectplanmodifier.UseStateForUnknown())
+		if m.keep || anyStable(f.Fields) {
+			pm = append(pm, keepObject{fields: f.Fields})
 		}
 		return schema.SingleNestedAttribute{Description: f.Desc, MarkdownDescription: f.Desc, Attributes: nestedAttrs(f.Fields),
 			Required: required, Optional: optional, Computed: computed, Sensitive: f.Sensitive, PlanModifiers: pm}
@@ -108,12 +112,13 @@ func resourceAttr(f Field, m modifiers) schema.Attribute {
 		Computed: computed, Sensitive: f.Sensitive, PlanModifiers: pm}
 }
 
-// nestedAttrs are an object's attributes: the resource's plan modifiers
-// apply to the object as a whole.
+// nestedAttrs are an object's attributes: the resource's replace applies
+// to the object as a whole; a stable one, a created_at in a metadata say,
+// or a default keeps its state.
 func nestedAttrs(fields []Field) map[string]schema.Attribute {
 	attrs := map[string]schema.Attribute{}
 	for _, f := range fields {
-		attrs[f.Attr] = resourceAttr(f, modifiers{keep: f.Default})
+		attrs[f.Attr] = resourceAttr(f, modifiers{keep: f.Stable || f.Default})
 	}
 	return attrs
 }
@@ -190,4 +195,74 @@ func contains(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// anyStable tells fields of one stable: a created_at in a metadata.
+func anyStable(fields []Field) bool {
+	for _, f := range fields {
+		if f.Stable {
+			return true
+		}
+	}
+	return false
+}
+
+// keepObject is the plan modifier of an object the plan keeps, a default
+// or one holding a stable field: an unknown plan is the state's object, but
+// for its read-only fields that change on every write, an updated_at,
+// unknown again, so the answer of the API is not a change the plan did not
+// show.
+type keepObject struct{ fields []Field }
+
+func (keepObject) Description(context.Context) string {
+	return "Keeps the state's value, but for the read-only fields every write changes."
+}
+
+func (k keepObject) MarkdownDescription(ctx context.Context) string { return k.Description(ctx) }
+
+func (k keepObject) PlanModifyObject(ctx context.Context, req planmodifier.ObjectRequest, resp *planmodifier.ObjectResponse) {
+	if req.StateValue.IsNull() || !req.PlanValue.IsUnknown() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	v, diags := settle(ctx, req.StateValue, k.fields)
+	resp.Diagnostics.Append(diags...)
+	if !diags.HasError() {
+		resp.PlanValue = v
+	}
+}
+
+// settle is state with its read-only fields neither stable nor defaults
+// unknown, and its objects' the same.
+func settle(ctx context.Context, state types.Object, fields []Field) (types.Object, diag.Diagnostics) {
+	attrs := state.Attributes()
+	attrTypes := state.AttributeTypes(ctx)
+	out := make(map[string]attr.Value, len(attrs))
+	for name, v := range attrs {
+		out[name] = v
+	}
+	for _, f := range fields {
+		t, ok := attrTypes[f.Attr]
+		if !ok {
+			continue
+		}
+		switch {
+		case f.ReadOnly && !f.Stable && !f.Default && f.Kind != Object:
+			u, err := t.ValueFromTerraform(ctx, tftypes.NewValue(t.TerraformType(ctx), tftypes.UnknownValue))
+			if err != nil {
+				return state, diag.Diagnostics{diag.NewErrorDiagnostic("plan "+f.Attr, err.Error())}
+			}
+			out[f.Attr] = u
+		case f.Kind == Object:
+			o, ok := out[f.Attr].(types.Object)
+			if !ok || o.IsNull() || o.IsUnknown() {
+				continue
+			}
+			s, diags := settle(ctx, o, f.Fields)
+			if diags.HasError() {
+				return state, diags
+			}
+			out[f.Attr] = s
+		}
+	}
+	return types.ObjectValue(attrTypes, out)
 }

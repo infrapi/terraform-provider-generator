@@ -16,8 +16,10 @@ var resourceDefs = []runtime.Resource{
 	{Type: "namespace", API: "system", Collection: "/namespaces", Item: "/namespaces/{name}", Keys: []string{"name"}, Updatable: false, Desc: "A namespace.", Fields: []runtime.Field{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name, a DNS label.", Required: true},
 		{Attr: "active", Kind: runtime.Bool, Desc: "Set by the reconciler once the namespace is provisioned.", ReadOnly: true},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		{Attr: "metadata", Kind: runtime.Object, Desc: "When Kayra wrote an object, server-owned.", ReadOnly: true, Fields: []runtime.Field{
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		}},
 	}},
 	{Type: "api_registration", API: "catalog", Collection: "/apiregistrations", Item: "/apiregistrations/{name}", Keys: []string{"name"}, Updatable: true, Desc: "An API registered in Kayra's platform and region.", Fields: []runtime.Field{
 		{Attr: "name", Kind: runtime.String, Desc: "The API's group, its full name, compute.infrapi.io.", Required: true},
@@ -63,8 +65,10 @@ var resourceDefs = []runtime.Resource{
 				{Attr: "audience", Kind: runtime.String, Desc: "What its aud must hold, Kayra's URL when empty."},
 			}},
 		}},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		{Attr: "metadata", Kind: runtime.Object, Desc: "When Kayra wrote an object, server-owned.", ReadOnly: true, Fields: []runtime.Field{
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		}},
 	}},
 	{Type: "subscription", API: "catalog", Collection: "/namespaces/{namespace}/subscriptions", Item: "/namespaces/{namespace}/subscriptions/{api}", Keys: []string{"namespace", "api"}, Updatable: false, Desc: "A namespace's subscription to an API.", Fields: []runtime.Field{
 		{Attr: "namespace", Kind: runtime.String, Desc: "The namespace subscribing.", Required: true, PathOnly: true},
@@ -74,108 +78,112 @@ var resourceDefs = []runtime.Resource{
 		{Attr: "current_sync_id", Kind: runtime.String, Desc: "The API's sync_id it was last reconciled to.", ReadOnly: true},
 		{Attr: "expected_sync_id", Kind: runtime.String, Desc: "The API's current sync_id.", ReadOnly: true},
 		{Attr: "synced", Kind: runtime.Bool, Desc: "Whether it is active and at the API's sync_id.", ReadOnly: true},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		{Attr: "metadata", Kind: runtime.Object, Desc: "When Kayra wrote an object, server-owned.", ReadOnly: true, Fields: []runtime.Field{
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		}},
 	}},
 	{Type: "cluster_group", API: "authorization", Collection: "/clustergroups", Item: "/clustergroups/{name}", Keys: []string{"name"}, Updatable: true, Desc: "Who: external groups, users, the namespace's service accounts and registered APIs. Any one list is enough to be a member; an entry of groups or users may be \"*\".", Fields: []runtime.Field{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
-		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies.", Fields: []runtime.Field{
+		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
 			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 		}},
 		{Attr: "groups", Kind: runtime.Strings, Desc: "Groups, as Kayra resolves a caller's, sandbox-sre-sysadmin; never a DN."},
 		{Attr: "users", Kind: runtime.Strings, Desc: "Users, by their id."},
 		{Attr: "serviceaccounts", Kind: runtime.Strings, Desc: "Service accounts of the group's own namespace, by name; a namespace group's only."},
 		{Attr: "apis", Kind: runtime.Strings, Desc: "Registered APIs, by group, calling with their own identity; exact names."},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 	}},
 	{Type: "cluster_role", API: "authorization", Collection: "/clusterroles", Item: "/clusterroles/{name}", Keys: []string{"name"}, Updatable: true, Desc: "A named set of rules.", Fields: []runtime.Field{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
-		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies.", Fields: []runtime.Field{
+		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
 			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 		}},
 		{Attr: "rules", Kind: runtime.Objects, Desc: "What it grants.", Fields: []runtime.Field{
 			{Attr: "apis", Kind: runtime.Strings, Desc: "API groups, compute.infrapi.io."},
 			{Attr: "resources", Kind: runtime.Strings, Desc: "Resources, vms, or actions, vms/reboot."},
 			{Attr: "verbs", Kind: runtime.Strings, Desc: "get, list, create, update, patch, delete; escalate and bind on roles and bindings."},
 		}},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 	}},
 	{Type: "cluster_role_binding", API: "authorization", Collection: "/clusterrolebindings", Item: "/clusterrolebindings/{name}", Keys: []string{"name"}, Updatable: true, Desc: "A role granted to groups, of the same metadata.", Fields: []runtime.Field{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
-		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies.", Fields: []runtime.Field{
+		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
 			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 		}},
 		{Attr: "role", Kind: runtime.String, Desc: "The role, by name.", Required: true},
 		{Attr: "groups", Kind: runtime.Strings, Desc: "The groups, by name."},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 	}},
 	{Type: "group", API: "authorization", Collection: "/namespaces/{namespace}/groups", Item: "/namespaces/{namespace}/groups/{name}", Keys: []string{"namespace", "name"}, Updatable: true, Desc: "Who: external groups, users, the namespace's service accounts and registered APIs. Any one list is enough to be a member; an entry of groups or users may be \"*\".", Fields: []runtime.Field{
 		{Attr: "namespace", Kind: runtime.String, Desc: "The namespace it lives in.", Required: true, PathOnly: true},
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
-		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies.", Default: true, Fields: []runtime.Field{
+		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Default: true, Fields: []runtime.Field{
 			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise.", Default: true},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 		}},
 		{Attr: "groups", Kind: runtime.Strings, Desc: "Groups, as Kayra resolves a caller's, sandbox-sre-sysadmin; never a DN."},
 		{Attr: "users", Kind: runtime.Strings, Desc: "Users, by their id."},
 		{Attr: "serviceaccounts", Kind: runtime.Strings, Desc: "Service accounts of the group's own namespace, by name; a namespace group's only."},
 		{Attr: "apis", Kind: runtime.Strings, Desc: "Registered APIs, by group, calling with their own identity; exact names."},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 	}},
 	{Type: "role", API: "authorization", Collection: "/namespaces/{namespace}/roles", Item: "/namespaces/{namespace}/roles/{name}", Keys: []string{"namespace", "name"}, Updatable: true, Desc: "A named set of rules.", Fields: []runtime.Field{
 		{Attr: "namespace", Kind: runtime.String, Desc: "The namespace it lives in.", Required: true, PathOnly: true},
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
-		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies.", Default: true, Fields: []runtime.Field{
+		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Default: true, Fields: []runtime.Field{
 			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise.", Default: true},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 		}},
 		{Attr: "rules", Kind: runtime.Objects, Desc: "What it grants.", Fields: []runtime.Field{
 			{Attr: "apis", Kind: runtime.Strings, Desc: "API groups, compute.infrapi.io."},
 			{Attr: "resources", Kind: runtime.Strings, Desc: "Resources, vms, or actions, vms/reboot."},
 			{Attr: "verbs", Kind: runtime.Strings, Desc: "get, list, create, update, patch, delete; escalate and bind on roles and bindings."},
 		}},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 	}},
 	{Type: "role_binding", API: "authorization", Collection: "/namespaces/{namespace}/rolebindings", Item: "/namespaces/{namespace}/rolebindings/{name}", Keys: []string{"namespace", "name"}, Updatable: true, Desc: "A role granted to groups, of the same metadata.", Fields: []runtime.Field{
 		{Attr: "namespace", Kind: runtime.String, Desc: "The namespace it lives in.", Required: true, PathOnly: true},
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
-		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies.", Default: true, Fields: []runtime.Field{
+		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Default: true, Fields: []runtime.Field{
 			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise.", Default: true},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 		}},
 		{Attr: "role", Kind: runtime.String, Desc: "The role, by name.", Required: true},
 		{Attr: "groups", Kind: runtime.Strings, Desc: "The groups, by name."},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 	}},
 	{Type: "service_account", API: "authorization", Collection: "/namespaces/{namespace}/serviceaccounts", Item: "/namespaces/{namespace}/serviceaccounts/{name}", Keys: []string{"namespace", "name"}, Updatable: true, Desc: "A namespace's machine identity, system:serviceaccount:<namespace>:<name>. It holds no secret: its tokens are asked for, short-lived.", Fields: []runtime.Field{
 		{Attr: "namespace", Kind: runtime.String, Desc: "The namespace it lives in.", Required: true, PathOnly: true},
 		{Attr: "name", Kind: runtime.String, Desc: "Its name, a DNS label.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
-		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies.", Default: true, Fields: []runtime.Field{
+		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Default: true, Fields: []runtime.Field{
 			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise.", Default: true},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 		}},
 		{Attr: "uid", Kind: runtime.String, Desc: "Set at creation; its tokens carry it, so a deleted one's are refused.", ReadOnly: true, Stable: true},
 		{Attr: "jwks", Kind: runtime.Object, Desc: "Public keys, as a JSON Web Key Set.", Fields: []runtime.Field{
@@ -198,8 +206,6 @@ var resourceDefs = []runtime.Resource{
 			{Attr: "claims", Kind: runtime.StringMap, Desc: "Other claims it must carry, each exactly, a boolean as \"true\"."},
 			{Attr: "audience", Kind: runtime.String, Desc: "What its aud must hold, Kayra's URL when empty."},
 		}},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 	}},
 	{Type: "token", API: "authorization", Collection: "/tokens", Item: "/tokens/{id}", Keys: []string{"id"}, Updatable: false, Desc: "A user's personal access token.", Fields: []runtime.Field{
 		{Attr: "id", Kind: runtime.String, Desc: "Its id.", ReadOnly: true, Stable: true},
@@ -221,8 +227,10 @@ var dataSourceDefs = []runtime.DataSource{
 	{Type: "namespace", API: "system", Path: "/namespaces/{name}", Keys: []string{"name"}, Desc: "A namespace.", Fields: []runtime.Field{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name, a DNS label.", Required: true},
 		{Attr: "active", Kind: runtime.Bool, Desc: "Set by the reconciler once the namespace is provisioned.", ReadOnly: true},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		{Attr: "metadata", Kind: runtime.Object, Desc: "When Kayra wrote an object, server-owned.", ReadOnly: true, Fields: []runtime.Field{
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		}},
 	}},
 	{Type: "api_registration", API: "catalog", Path: "/apiregistrations/{name}", Keys: []string{"name"}, Desc: "An API registered in Kayra's platform and region.", Fields: []runtime.Field{
 		{Attr: "name", Kind: runtime.String, Desc: "The API's group, its full name, compute.infrapi.io.", Required: true},
@@ -268,8 +276,10 @@ var dataSourceDefs = []runtime.DataSource{
 				{Attr: "audience", Kind: runtime.String, Desc: "What its aud must hold, Kayra's URL when empty."},
 			}},
 		}},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		{Attr: "metadata", Kind: runtime.Object, Desc: "When Kayra wrote an object, server-owned.", ReadOnly: true, Fields: []runtime.Field{
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		}},
 	}},
 	{Type: "api_registration_status", API: "catalog", Path: "/apiregistrations/{name}/status", Keys: []string{"name"}, Desc: "Where each active subscription to an API is, against its sync_id.", Fields: []runtime.Field{
 		{Attr: "name", Kind: runtime.String, Desc: "The API's group.", Required: true},
@@ -289,108 +299,112 @@ var dataSourceDefs = []runtime.DataSource{
 		{Attr: "current_sync_id", Kind: runtime.String, Desc: "The API's sync_id it was last reconciled to.", ReadOnly: true},
 		{Attr: "expected_sync_id", Kind: runtime.String, Desc: "The API's current sync_id.", ReadOnly: true},
 		{Attr: "synced", Kind: runtime.Bool, Desc: "Whether it is active and at the API's sync_id.", ReadOnly: true},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		{Attr: "metadata", Kind: runtime.Object, Desc: "When Kayra wrote an object, server-owned.", ReadOnly: true, Fields: []runtime.Field{
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
+		}},
 	}},
 	{Type: "cluster_group", API: "authorization", Path: "/clustergroups/{name}", Keys: []string{"name"}, Desc: "Who: external groups, users, the namespace's service accounts and registered APIs. Any one list is enough to be a member; an entry of groups or users may be \"*\".", Fields: []runtime.Field{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
-		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies.", Fields: []runtime.Field{
+		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
 			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 		}},
 		{Attr: "groups", Kind: runtime.Strings, Desc: "Groups, as Kayra resolves a caller's, sandbox-sre-sysadmin; never a DN."},
 		{Attr: "users", Kind: runtime.Strings, Desc: "Users, by their id."},
 		{Attr: "serviceaccounts", Kind: runtime.Strings, Desc: "Service accounts of the group's own namespace, by name; a namespace group's only."},
 		{Attr: "apis", Kind: runtime.Strings, Desc: "Registered APIs, by group, calling with their own identity; exact names."},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 	}},
 	{Type: "cluster_role", API: "authorization", Path: "/clusterroles/{name}", Keys: []string{"name"}, Desc: "A named set of rules.", Fields: []runtime.Field{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
-		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies.", Fields: []runtime.Field{
+		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
 			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 		}},
 		{Attr: "rules", Kind: runtime.Objects, Desc: "What it grants.", Fields: []runtime.Field{
 			{Attr: "apis", Kind: runtime.Strings, Desc: "API groups, compute.infrapi.io."},
 			{Attr: "resources", Kind: runtime.Strings, Desc: "Resources, vms, or actions, vms/reboot."},
 			{Attr: "verbs", Kind: runtime.Strings, Desc: "get, list, create, update, patch, delete; escalate and bind on roles and bindings."},
 		}},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 	}},
 	{Type: "cluster_role_binding", API: "authorization", Path: "/clusterrolebindings/{name}", Keys: []string{"name"}, Desc: "A role granted to groups, of the same metadata.", Fields: []runtime.Field{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
-		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies.", Fields: []runtime.Field{
+		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
 			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 		}},
 		{Attr: "role", Kind: runtime.String, Desc: "The role, by name.", Required: true},
 		{Attr: "groups", Kind: runtime.Strings, Desc: "The groups, by name."},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 	}},
 	{Type: "group", API: "authorization", Path: "/namespaces/{namespace}/groups/{name}", Keys: []string{"namespace", "name"}, Desc: "Who: external groups, users, the namespace's service accounts and registered APIs. Any one list is enough to be a member; an entry of groups or users may be \"*\".", Fields: []runtime.Field{
 		{Attr: "namespace", Kind: runtime.String, Desc: "The namespace it lives in.", Required: true, PathOnly: true},
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
-		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies.", Fields: []runtime.Field{
+		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
 			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 		}},
 		{Attr: "groups", Kind: runtime.Strings, Desc: "Groups, as Kayra resolves a caller's, sandbox-sre-sysadmin; never a DN."},
 		{Attr: "users", Kind: runtime.Strings, Desc: "Users, by their id."},
 		{Attr: "serviceaccounts", Kind: runtime.Strings, Desc: "Service accounts of the group's own namespace, by name; a namespace group's only."},
 		{Attr: "apis", Kind: runtime.Strings, Desc: "Registered APIs, by group, calling with their own identity; exact names."},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 	}},
 	{Type: "role", API: "authorization", Path: "/namespaces/{namespace}/roles/{name}", Keys: []string{"namespace", "name"}, Desc: "A named set of rules.", Fields: []runtime.Field{
 		{Attr: "namespace", Kind: runtime.String, Desc: "The namespace it lives in.", Required: true, PathOnly: true},
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
-		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies.", Fields: []runtime.Field{
+		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
 			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 		}},
 		{Attr: "rules", Kind: runtime.Objects, Desc: "What it grants.", Fields: []runtime.Field{
 			{Attr: "apis", Kind: runtime.Strings, Desc: "API groups, compute.infrapi.io."},
 			{Attr: "resources", Kind: runtime.Strings, Desc: "Resources, vms, or actions, vms/reboot."},
 			{Attr: "verbs", Kind: runtime.Strings, Desc: "get, list, create, update, patch, delete; escalate and bind on roles and bindings."},
 		}},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 	}},
 	{Type: "role_binding", API: "authorization", Path: "/namespaces/{namespace}/rolebindings/{name}", Keys: []string{"namespace", "name"}, Desc: "A role granted to groups, of the same metadata.", Fields: []runtime.Field{
 		{Attr: "namespace", Kind: runtime.String, Desc: "The namespace it lives in.", Required: true, PathOnly: true},
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
-		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies.", Fields: []runtime.Field{
+		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
 			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 		}},
 		{Attr: "role", Kind: runtime.String, Desc: "The role, by name.", Required: true},
 		{Attr: "groups", Kind: runtime.Strings, Desc: "The groups, by name."},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 	}},
 	{Type: "service_account", API: "authorization", Path: "/namespaces/{namespace}/serviceaccounts/{name}", Keys: []string{"namespace", "name"}, Desc: "A namespace's machine identity, system:serviceaccount:<namespace>:<name>. It holds no secret: its tokens are asked for, short-lived.", Fields: []runtime.Field{
 		{Attr: "namespace", Kind: runtime.String, Desc: "The namespace it lives in.", Required: true, PathOnly: true},
 		{Attr: "name", Kind: runtime.String, Desc: "Its name, a DNS label.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
-		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies.", Fields: []runtime.Field{
+		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
 			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
+			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
+			{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 		}},
 		{Attr: "uid", Kind: runtime.String, Desc: "Set at creation; its tokens carry it, so a deleted one's are refused.", ReadOnly: true, Stable: true},
 		{Attr: "jwks", Kind: runtime.Object, Desc: "Public keys, as a JSON Web Key Set.", Fields: []runtime.Field{
@@ -413,8 +427,6 @@ var dataSourceDefs = []runtime.DataSource{
 			{Attr: "claims", Kind: runtime.StringMap, Desc: "Other claims it must carry, each exactly, a boolean as \"true\"."},
 			{Attr: "audience", Kind: runtime.String, Desc: "What its aud must hold, Kayra's URL when empty."},
 		}},
-		{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
-		{Attr: "updated_at", Kind: runtime.String, Desc: "When it was last written.", ReadOnly: true},
 	}},
 	{Type: "token", API: "authorization", Path: "/tokens/{id}", Keys: []string{"id"}, Desc: "A user's personal access token.", Fields: []runtime.Field{
 		{Attr: "id", Kind: runtime.String, Desc: "Its id.", ReadOnly: true, Stable: true},
