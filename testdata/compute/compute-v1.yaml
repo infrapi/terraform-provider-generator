@@ -1,0 +1,273 @@
+# compute's contract, version v1: what the API serves, checked on every
+# request before a handler runs (server.WithOpenAPI), served at
+# /apis/compute.infrapi.io/v1/-/openapi/compute/v1.yaml and in /-/docs.
+#
+# infrapi-cli app add <resource> adds a resource's paths and schema. Edit
+# it, then infrapi-cli app generate writes the Go code:
+# api/zz_generated.go, the schemas as Go types, and
+# internal/compute/zz_generated.go, Handlers, one method per operation.
+#
+# info.title is the API's name, its Go package internal/<title>;
+# info.x-infrapi-group its group: every path is under /apis/<group>/v1.
+# Every operation has an operationId, its Go method's name.
+#
+# Every write it serves records an event, its reason the operationId's
+# (createVM: VMCreated, VMCreateFailed). On an operation,
+#   x-infrapi-event: {reason: VMPromoted}   names it,
+#   x-infrapi-event: false                  records none.
+openapi: 3.0.3
+info:
+  title: compute
+  version: v1
+  x-infrapi-group: compute.infrapi.io
+  description: The compute API.
+
+paths:
+  # vms: infrapi-cli app add vm
+  /apis/compute.infrapi.io/v1/namespaces/{namespace}/vms:
+    parameters:
+      - $ref: '#/components/parameters/namespace'
+    get:
+      operationId: listVMs
+      summary: List the vms of a namespace.
+      tags: [vms]
+      responses:
+        '200':
+          description: The vms.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/VM'}
+        default: {$ref: '#/components/responses/Problem'}
+    post:
+      operationId: createVM
+      summary: Create a vm.
+      tags: [vms]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VM'}
+      responses:
+        '201':
+          description: The vm created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VM'}
+        default: {$ref: '#/components/responses/Problem'}
+  /apis/compute.infrapi.io/v1/namespaces/{namespace}/vms/{name}:
+    parameters:
+      - $ref: '#/components/parameters/namespace'
+      - $ref: '#/components/parameters/name'
+    get:
+      operationId: getVM
+      summary: Get a vm.
+      tags: [vms]
+      responses:
+        '200':
+          description: The vm.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VM'}
+        default: {$ref: '#/components/responses/Problem'}
+    put:
+      operationId: replaceVM
+      summary: Replace a vm.
+      tags: [vms]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VM'}
+      responses:
+        '200':
+          description: The vm replaced.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VM'}
+        default: {$ref: '#/components/responses/Problem'}
+    delete:
+      operationId: deleteVM
+      summary: Delete a vm.
+      tags: [vms]
+      responses:
+        '204':
+          description: The vm deleted.
+        default: {$ref: '#/components/responses/Problem'}
+  # flavors: infrapi-cli app add flavor
+  /apis/compute.infrapi.io/v1/flavors:
+    get:
+      operationId: listFlavors
+      summary: List the flavors.
+      tags: [flavors]
+      responses:
+        '200':
+          description: The flavors.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Flavor'}
+        default: {$ref: '#/components/responses/Problem'}
+    post:
+      operationId: createFlavor
+      summary: Create a flavor.
+      tags: [flavors]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Flavor'}
+      responses:
+        '201':
+          description: The flavor created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Flavor'}
+        default: {$ref: '#/components/responses/Problem'}
+  /apis/compute.infrapi.io/v1/flavors/{name}:
+    parameters:
+      - $ref: '#/components/parameters/name'
+    get:
+      operationId: getFlavor
+      summary: Get a flavor.
+      tags: [flavors]
+      responses:
+        '200':
+          description: The flavor.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Flavor'}
+        default: {$ref: '#/components/responses/Problem'}
+    put:
+      operationId: replaceFlavor
+      summary: Replace a flavor.
+      tags: [flavors]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Flavor'}
+      responses:
+        '200':
+          description: The flavor replaced.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Flavor'}
+        default: {$ref: '#/components/responses/Problem'}
+    delete:
+      operationId: deleteFlavor
+      summary: Delete a flavor.
+      tags: [flavors]
+      responses:
+        '204':
+          description: The flavor deleted.
+        default: {$ref: '#/components/responses/Problem'}
+
+components:
+  parameters:
+    namespace:
+      name: namespace
+      in: path
+      required: true
+      description: The namespace the resource lives in.
+      schema: {type: string, pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$', maxLength: 63}
+    name:
+      name: name
+      in: path
+      required: true
+      description: The resource's name, unique in its namespace.
+      schema: {type: string, pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$', maxLength: 63}
+
+  responses:
+    Problem:
+      description: An error, as a problem document (RFC 9457).
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+
+  schemas:
+    Problem:
+      type: object
+      description: An error, as infrapi/lib renders it.
+      required: [status, title]
+      properties:
+        status: {type: integer, description: The HTTP status.}
+        title: {type: string, description: The kind of problem.}
+        detail: {type: string, description: This occurrence of it.}
+        code: {type: string, description: A stable code to branch on.}
+        solution: {type: string, description: What to do about it.}
+        retryable: {type: boolean, description: Whether the same request may succeed later.}
+    VM:
+      type: object
+      description: A vm.
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: Its name, unique in its namespace.
+          pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'
+          maxLength: 63
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When it was created.
+          x-infrapi-terraform: {stable: true}
+        size:
+          type: string
+          description: Its size.
+          enum: [small, medium, large]
+        cpus: {type: integer, description: Its CPUs.}
+        labels:
+          type: object
+          description: Its labels.
+          additionalProperties: {type: string}
+        tags:
+          type: array
+          description: Its tags.
+          items: {type: string}
+        running: {type: boolean, readOnly: true, description: Whether it runs.}
+        network:
+          type: object
+          description: Its network.
+          properties:
+            subnet: {type: string, description: Its subnet.}
+        disks:
+          type: array
+          description: Its disks.
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: {type: string, description: Its name.}
+              gb: {type: integer, description: Its size, in GB.}
+        password: {type: string, writeOnly: true, description: Its first password.}
+        # vm's own fields, then infrapi-cli app generate: a type each, string,
+        # integer, number, boolean, array or object, required listed above.
+        # Example:
+        # size:
+        #   type: string
+        #   enum: [small, medium, large]
+    Flavor:
+      type: object
+      description: A flavor.
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: Its name, unique.
+          pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'
+          maxLength: 63
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When it was created.
+        # flavor's own fields, then infrapi-cli app generate: a type each, string,
+        # integer, number, boolean, array or object, required listed above.
+        # Example:
+        # size:
+        #   type: string
+        #   enum: [small, medium, large]

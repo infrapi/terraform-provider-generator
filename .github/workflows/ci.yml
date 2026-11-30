@@ -1,0 +1,26 @@
+# The generator's CI: infrapi/ci's Go workflow, the checks on a push or a
+# pull request; on a push to main, go-semantic-release makes the version
+# and the GitHub release from the conventional commits. No binary is
+# released: a provider runs it with go tool (go.mod's tool directive).
+# Its inputs: https://github.com/infrapi/ci
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    uses: infrapi/ci/.github/workflows/go.yml@v1
+    permissions:
+      contents: write   # the tag and the release
+    with:
+      release: semantic
+      goreleaser: false
+    secrets: inherit
